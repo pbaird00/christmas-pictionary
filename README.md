@@ -2,6 +2,12 @@
 
 A Christmas drawing game with a separate word picker for your phone.
 
+## Play online
+
+Open [the drawing page](https://pbaird00.github.io/christmas-pictionary/) on your shared screen and [the word picker](https://pbaird00.github.io/christmas-pictionary/words.html) on your phone. You don't need a local server.
+
+GitHub Actions publishes both pages to GitHub Pages when you push to `main`. The deployment builds with the `/christmas-pictionary/` base path so assets load from the repository's site.
+
 ## Run locally
 
 Use Node.js 22 or later.
