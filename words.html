@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#a72d3c">
+    <title>Pick a word | BAIRD Christmas Pictionary</title>
+    <link rel="stylesheet" href="/src/style.css">
+    <link rel="stylesheet" href="/src/words.css">
+  </head>
+  <body class="word-page">
+    <main class="word-room">
+      <h1 class="page-title">
+        <span class="title-family">BAIRD</span>
+        <span class="title-game">Christmas Pictionary</span>
+      </h1>
+      <section class="word-picker" aria-label="Christmas word picker">
+        <div class="word-window">
+          <div id="word-reel" class="word-reel" aria-hidden="true">
+            <div class="word-reel-item"></div>
+            <div class="word-reel-item">Ready to spin</div>
+            <div class="word-reel-item"></div>
+          </div>
+        </div>
+        <p id="word-result" class="word-announcement" role="status" aria-atomic="true">Select Spin to pick your word.</p>
+        <button id="spin" class="word-action spin-button" type="button" disabled>Spin</button>
+        <noscript><p>Turn on JavaScript and reload this page to pick your word.</p></noscript>
+      </section>
+    </main>
+    <script type="module" src="/src/words.js"></script>
+  </body>
+</html>

@@ -1,0 +1,92 @@
+.word-page { overflow: auto; }
+
+.word-room {
+  display: grid;
+  place-items: center;
+  min-height: 360px;
+  padding: 108px 24px 32px;
+}
+
+.word-picker {
+  width: min(100%, 520px);
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #fff;
+  border-radius: 24px;
+  background: #fffaf0;
+  box-shadow: 0 5px 10px #41131c50, 0 18px 28px #41131c66;
+  text-align: center;
+}
+
+.word-window {
+  --word-height: 88px;
+  position: relative;
+  height: calc(var(--word-height) * 3);
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 0 4px 12px #41131c13;
+  mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent);
+}
+
+.word-window::after {
+  content: "";
+  position: absolute;
+  inset: var(--word-height) 0 auto;
+  height: var(--word-height);
+  border-block: 1px solid #6f24312b;
+  pointer-events: none;
+}
+
+.word-reel-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--word-height);
+  padding: 0 12px;
+  color: #6f2431;
+  font-size: clamp(22px, 4.5vw, 36px);
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.word-reel-item.is-long { font-size: clamp(16px, 3vw, 26px); }
+
+.word-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.spin-button {
+  min-width: 136px;
+  min-height: 48px;
+  margin-top: 20px;
+  border-color: #6f2431;
+  background: #6f2431;
+  color: #fff;
+  font-size: 18px;
+  box-shadow: 0 3px 6px #41131c30;
+}
+
+.spin-button:hover { background: #851b2d; }
+.spin-button:focus-visible { outline-color: #6f2431; }
+
+@media (max-height: 600px) {
+  .word-picker { padding: 18px; }
+  .word-window { --word-height: 60px; }
+  .spin-button { margin-top: 16px; }
+}
+
+@media (max-height: 450px) {
+  .word-room { padding: 76px 24px 16px; }
+  .word-picker { padding: 14px; }
+  .word-window { --word-height: 48px; }
+  .word-reel-item { font-size: clamp(18px, 4vw, 32px); }
+  .word-reel-item.is-long { font-size: clamp(16px, 3vw, 20px); }
+  .spin-button { min-height: 44px; margin-top: 12px; }
+}

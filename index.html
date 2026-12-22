@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#a72d3c">
+    <title>BAIRD Christmas Pictionary</title>
+    <link rel="stylesheet" href="/src/style.css">
+  </head>
+  <body>
+    <main class="drawing-room" aria-label="Christmas drawing">
+      <h1 class="page-title">
+        <span class="title-family">BAIRD</span>
+        <span class="title-game">Christmas Pictionary</span>
+      </h1>
+      <div class="round-timer" role="group" aria-label="Round timer">
+        <button id="timer-start" class="word-action timer-start" type="button">Start</button>
+        <div id="timer-controls" class="timer-controls" hidden>
+          <button id="timer-toggle" class="timer-button" type="button" aria-label="Pause timer" title="Pause timer">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path id="timer-toggle-icon" d="M11 8v16M21 8v16"/>
+            </svg>
+          </button>
+          <button id="timer-stop" class="timer-button" type="button" aria-label="Stop timer" title="Stop timer">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M9 9h14v14H9Z" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+        </div>
+        <output id="round-time" class="timer-display" role="timer" aria-label="Elapsed time" aria-live="off">0:00</output>
+      </div>
+      <a class="word-action word-link" href="./words.html" target="_blank" rel="noopener">Pick a word</a>
+      <aside class="stroke-control" aria-label="Stroke size">
+        <div class="size-track">
+          <input id="stroke-size" type="range" min="8" max="48" value="18" aria-label="Stroke size" aria-valuetext="18 pixels">
+          <span class="size-thumb" aria-hidden="true"></span>
+        </div>
+      </aside>
+
+      <div class="paper">
+        <canvas id="drawing" aria-label="Your drawing page. Draw with your mouse, pen, or touch."></canvas>
+      </div>
+
+      <div class="color-palette" role="group" aria-label="Marker colors">
+        <button id="custom-color-control" class="color-swatch rainbow-swatch" type="button" aria-label="Custom color" title="Custom color" aria-pressed="false" aria-haspopup="dialog" aria-expanded="false" aria-controls="color-popover" popovertarget="color-popover"></button>
+        <button class="color-swatch" type="button" data-color="#079447" aria-label="Green" title="Green" aria-pressed="false"></button>
+        <button class="color-swatch" type="button" data-color="#124d36" aria-label="Dark green" title="Dark green" aria-pressed="false"></button>
+        <button class="color-swatch" type="button" data-color="#d52b35" aria-label="Red" title="Red" aria-pressed="false"></button>
+        <button class="color-swatch" type="button" data-color="#851b2d" aria-label="Dark red" title="Dark red" aria-pressed="false"></button>
+        <button class="color-swatch" type="button" data-color="#efbb36" aria-label="Gold" title="Gold" aria-pressed="false"></button>
+        <button class="color-swatch" type="button" data-color="#805036" aria-label="Brown" title="Brown" aria-pressed="false"></button>
+        <button class="color-swatch" type="button" data-color="#f2bd9b" aria-label="Peach" title="Peach" aria-pressed="false"></button>
+        <button class="color-swatch" type="button" data-color="#a9d8ed" aria-label="Light blue" title="Light blue" aria-pressed="false"></button>
+        <button class="color-swatch" type="button" data-color="#000000" aria-label="Black" title="Black" aria-pressed="true"></button>
+        <button class="color-swatch" type="button" data-color="#ffffff" aria-label="White" title="White" aria-pressed="false"></button>
+        <button id="opacity-control" class="color-swatch opacity-swatch" type="button" aria-label="Marker opacity" title="Marker opacity" aria-haspopup="dialog" aria-expanded="false" aria-controls="opacity-popover" popovertarget="opacity-popover">
+          <span class="opacity-preview" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div id="color-popover" class="color-popover" popover="auto" role="dialog" aria-label="Custom color">
+        <div id="color-wheel" class="color-wheel" role="img" aria-label="Color wheel. You can also use the hue and saturation sliders to choose a color.">
+          <span class="color-wheel-thumb" aria-hidden="true"></span>
+        </div>
+        <label class="color-channel" for="color-hue">
+          <span>Hue</span><output id="hue-value" for="color-hue">0°</output>
+          <input id="color-hue" type="range" min="0" max="360" value="0" aria-label="Hue">
+        </label>
+        <label class="color-channel" for="color-saturation">
+          <span>Saturation</span><output id="saturation-value" for="color-saturation">0%</output>
+          <input id="color-saturation" type="range" min="0" max="100" value="0" aria-label="Saturation">
+        </label>
+        <label class="color-channel" for="color-brightness">
+          <span>Brightness</span><output id="brightness-value" for="color-brightness">0%</output>
+          <input id="color-brightness" type="range" min="0" max="100" value="0" aria-label="Brightness">
+        </label>
+      </div>
+
+      <div id="opacity-popover" class="opacity-popover" popover="auto" role="dialog" aria-label="Marker opacity">
+        <input id="marker-opacity" type="range" min="5" max="100" value="90" aria-label="Marker opacity" aria-valuetext="90% opaque">
+        <output id="opacity-value" for="marker-opacity">90%</output>
+      </div>
+
+      <div id="pattern-popover" class="pattern-popover" popover="auto" role="dialog" aria-label="Christmas patterns">
+        <div id="pattern-choices" class="pattern-choices" role="group" aria-label="Patterns"></div>
+      </div>
+      <p id="pattern-status" class="pattern-status" role="alert" hidden>Your patterns couldn't load. Reload the page to try again.</p>
+
+      <div class="history-controls" role="group" aria-label="Drawing history">
+        <button id="undo" class="history-button" type="button" aria-label="Undo" title="Undo" disabled>
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="m11 4-6 6 6 6M5 10h12a8 8 0 0 1 0 16h-5"/>
+          </svg>
+        </button>
+        <button id="redo" class="history-button" type="button" aria-label="Redo" title="Redo" disabled>
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="m11 4-6 6 6 6M5 10h12a8 8 0 0 1 0 16h-5" transform="translate(32 0) scale(-1 1)"/>
+          </svg>
+        </button>
+        <button id="clear-drawing" class="history-button" type="button" aria-label="Erase drawing" title="Erase drawing" disabled>
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M5 9h22M12 9V5h8v4M8 9l1.5 18h13L24 9M13 14v8M19 14v8"/>
+          </svg>
+        </button>
+      </div>
+
+      <button id="download-drawing" class="history-button download-button" type="button" aria-label="Download PNG" title="Download PNG">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M4 10h6l2-4h8l2 4h6v16H4Z"/>
+          <circle cx="16" cy="17" r="5"/>
+        </svg>
+      </button>
+
+      <div class="tools" role="group" aria-label="Drawing tools">
+        <button class="tool is-selected" type="button" data-tool="marker" aria-label="Marker" aria-pressed="true">
+          <svg class="marker" viewBox="0 0 80 180" aria-hidden="true">
+            <defs>
+              <linearGradient id="marker-body" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#b9c3bf"/>
+                <stop offset=".16" stop-color="#e4e9e3"/>
+                <stop offset=".36" stop-color="#fffff5"/>
+                <stop offset=".62" stop-color="#f2f4e9"/>
+                <stop offset=".86" stop-color="#d5ddd3"/>
+                <stop offset="1" stop-color="#adb9b0"/>
+              </linearGradient>
+              <linearGradient id="marker-neck" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#b8c2bc"/>
+                <stop offset=".27" stop-color="#f1f5ea"/>
+                <stop offset=".49" stop-color="#fffff5"/>
+                <stop offset="1" stop-color="#bcc8bc"/>
+              </linearGradient>
+              <linearGradient id="marker-tip" x1="0" x2="1" y1="0" y2=".3">
+                <stop offset="0" stop-color="color-mix(in srgb, var(--marker-color, #000000) 75%, #ffffff)"/>
+                <stop offset=".4" stop-color="color-mix(in srgb, var(--marker-color, #000000) 90%, #ffffff)"/>
+                <stop offset="1" stop-color="color-mix(in srgb, var(--marker-color, #000000) 82%, #000000)"/>
+              </linearGradient>
+              <linearGradient id="marker-band" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="color-mix(in srgb, var(--marker-color, #000000) 85%, #000000)"/>
+                <stop offset=".28" stop-color="color-mix(in srgb, var(--marker-color, #000000) 80%, #ffffff)"/>
+                <stop offset=".58" stop-color="color-mix(in srgb, var(--marker-color, #000000) 90%, #ffffff)"/>
+                <stop offset="1" stop-color="color-mix(in srgb, var(--marker-color, #000000) 75%, #000000)"/>
+              </linearGradient>
+            </defs>
+            <path d="M24 39C26 30 31 16 37 6Q40 1 43 6C49 16 54 30 56 39Q40 47 24 39Z"
+              fill="url(#marker-tip)" stroke="color-mix(in srgb, var(--marker-color, #000000) 45%, #000000)" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M28 34C30 25 34 15 38 9" fill="none" stroke="color-mix(in srgb, var(--marker-color, #000000) 65%, #ffffff)" stroke-width="1.5" stroke-linecap="round" opacity=".45"/>
+            <path d="M23 39Q40 43 57 39L59 48L61 51V61L64 65V79H16V65L19 61V51L21 48Z"
+              fill="url(#marker-neck)" stroke="#9ca99e" stroke-width="1.1" stroke-linejoin="round"/>
+            <path d="M22 49Q40 53 58 49M20 60Q40 64 60 60M18 70Q40 74 62 70"
+              fill="none" stroke="#aab7aa" stroke-width="1" opacity=".6"/>
+            <path d="M25 44L24 48M23 54V59M22 65V69" stroke="#fffffa" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+            <path d="M12 79Q12 73 18 73Q40 76 62 73Q68 73 68 79V170Q68 177 61 178H19Q12 177 12 170Z"
+              fill="url(#marker-body)" stroke="#9aa89a" stroke-width="1.2"/>
+            <path d="M13 78Q40 82 67 78" fill="none" stroke="#fffff9" stroke-width="1.8" opacity=".8"/>
+            <path d="M12.5 87Q40 91 67.5 87V108Q40 112 12.5 108Z" fill="url(#marker-band)"/>
+            <path d="M17 114V159" fill="none" stroke="#fffffa" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+            <path d="M12.5 160Q40 164 67.5 160V172Q40 176 12.5 172Z" fill="url(#marker-band)"/>
+            <path d="M14 174Q40 179 66 174" fill="none" stroke="#f8fbef" stroke-width="1" opacity=".7"/>
+          </svg>
+        </button>
+        <button class="tool" type="button" data-tool="crayon" aria-label="Crayon" aria-pressed="false">
+          <svg class="crayon" viewBox="0 0 80 180" aria-hidden="true">
+            <defs>
+              <linearGradient id="crayon-wax" x1="0" x2="1" y1="0" y2=".1">
+                <stop offset="0" stop-color="color-mix(in srgb, var(--marker-color, #000000) 75%, #000)"/>
+                <stop offset=".35" stop-color="color-mix(in srgb, var(--marker-color, #000000) 78%, #fff)"/>
+                <stop offset=".65" stop-color="var(--marker-color, #000000)"/>
+                <stop offset="1" stop-color="color-mix(in srgb, var(--marker-color, #000000) 65%, #000)"/>
+              </linearGradient>
+              <linearGradient id="crayon-wrapper" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="color-mix(in srgb, var(--marker-color, #000000) 60%, #a9a59a)"/>
+                <stop offset=".35" stop-color="color-mix(in srgb, var(--marker-color, #000000) 40%, #fff8df)"/>
+                <stop offset=".7" stop-color="color-mix(in srgb, var(--marker-color, #000000) 55%, #fff8df)"/>
+                <stop offset="1" stop-color="color-mix(in srgb, var(--marker-color, #000000) 65%, #8c887f)"/>
+              </linearGradient>
+            </defs>
+            <path d="M22 174V52Q22 48 24 44L35 11Q40 0 45 11L56 44Q58 48 58 52V174Q40 180 22 174Z"
+              fill="url(#crayon-wax)" stroke="color-mix(in srgb, var(--marker-color, #000000) 50%, #403d37)" stroke-width="1.1" stroke-linejoin="round"/>
+            <path d="M28 42L37 14" stroke="#fff" opacity=".22" stroke-width="2" stroke-linecap="round"/>
+            <path d="M21 57Q40 61 59 57V172Q40 178 21 172Z" fill="url(#crayon-wrapper)" stroke="#443f3655" stroke-width=".8"/>
+            <path d="M22 64Q40 68 58 64M22 70Q40 74 58 70M22 155Q40 159 58 155M22 161Q40 165 58 161"
+              fill="none" stroke="#363431" stroke-width="2"/>
+            <path d="M27 79V146" stroke="#fff8e4" opacity=".3" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M54 78V147" stroke="#34312c" opacity=".14" stroke-width="1" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="tool" type="button" data-tool="pattern" aria-label="Pattern brush" aria-pressed="false" title="Loading patterns" aria-haspopup="dialog" aria-expanded="false" aria-controls="pattern-popover" aria-description="Holly and ivy. Select to change your pattern." popovertarget="pattern-popover" disabled>
+          <svg class="paintbrush" viewBox="0 0 80 180" aria-hidden="true">
+            <defs>
+              <linearGradient id="brush-handle" x1="0" x2="1" y1="0" y2="0">
+                <stop stop-color="#6f2934"/><stop offset=".35" stop-color="#dc5961"/><stop offset=".7" stop-color="#b33345"/><stop offset="1" stop-color="#682532"/>
+              </linearGradient>
+              <linearGradient id="brush-metal" x1="0" x2="1" y1="0" y2="0">
+                <stop stop-color="#a99366"/><stop offset=".3" stop-color="#fff0bb"/><stop offset=".6" stop-color="#ded0a0"/><stop offset="1" stop-color="#94815e"/>
+              </linearGradient>
+              <linearGradient id="brush-bristles" x1="0" x2="1" y1="0" y2=".3">
+                <stop stop-color="#b18450"/><stop offset=".4" stop-color="#ecd09a"/><stop offset="1" stop-color="#a77540"/>
+              </linearGradient>
+            </defs>
+            <path d="M25 92Q40 86 55 92L51 175Q40 182 29 175Z" fill="url(#brush-handle)" stroke="#702c37" stroke-width="1.1"/>
+            <path d="M25 62Q40 67 55 62L55 99Q40 105 25 99Z" fill="url(#brush-metal)" stroke="#9e8d67" stroke-width="1"/>
+            <path d="M26 70Q40 74 54 70M26 94Q40 98 54 94" fill="none" stroke="#958361"/>
+            <path d="M25 64C13 42 21 24 31 16Q40 9 42 2Q43 17 53 24C65 37 60 51 55 64Q40 69 25 64Z" fill="url(#brush-bristles)" stroke="#9c7547" stroke-width="1.1"/>
+            <path d="M23 39C22 23 38 19 42 2Q43 17 53 24Q59 32 59 42Q52 38 49 32Q45 50 38 43Q34 34 31 28Q31 43 23 39Z" fill="#28794b"/>
+            <path d="M42 2Q43 17 53 24Q58 29 58 34Q48 33 46 23Q44 36 39 29Q35 22 42 2Z" fill="#d23f50"/>
+            <path d="M28 44L30 61M35 46L36 64M46 44L45 64M52 45L51 62" fill="none" stroke="#8f693e" stroke-width="1" opacity=".5"/>
+            <path d="M31 111L33 160" fill="none" stroke="#f08c83" stroke-width="2" opacity=".5"/>
+          </svg>
+        </button>
+        <button class="tool" type="button" data-tool="eraser" aria-label="Eraser" aria-pressed="false">
+          <svg class="eraser" viewBox="0 0 90 180" aria-hidden="true">
+            <defs>
+              <linearGradient id="eraser-face" x1="0" x2="1" y1="0" y2=".3">
+                <stop offset="0" stop-color="#f1b3ad"/>
+                <stop offset=".18" stop-color="#eaa19e"/>
+                <stop offset=".65" stop-color="#dc8b91"/>
+                <stop offset="1" stop-color="#ca7683"/>
+              </linearGradient>
+              <linearGradient id="eraser-edge" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#c27580"/>
+                <stop offset=".5" stop-color="#b76575"/>
+                <stop offset="1" stop-color="#a85669"/>
+              </linearGradient>
+              <linearGradient id="eraser-top" x1="0" x2=".3" y1="0" y2="1">
+                <stop offset="0" stop-color="#f6c0b8"/>
+                <stop offset="1" stop-color="#e9a29e"/>
+              </linearGradient>
+              <pattern id="eraser-grain" width="9" height="11" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="3" r=".45" fill="#fff3df" opacity=".3"/>
+                <circle cx="7" cy="8" r=".35" fill="#7e3d50" opacity=".15"/>
+                <circle cx="3" cy="10" r=".3" fill="#fff3df" opacity=".25"/>
+              </pattern>
+            </defs>
+            <g transform="rotate(6 45 90)" stroke-linejoin="round">
+              <path d="M63 21L75 11Q78 10 78 15V160Q78 165 74 168L65 175L58 164Z"
+                fill="url(#eraser-edge)" stroke="#9e5466" stroke-width="1.1"/>
+              <path d="M15 19L25 9Q28 6 33 7L72 10Q78 10 76 14L67 25Z"
+                fill="url(#eraser-top)" stroke="#c78689" stroke-width="1"/>
+              <rect x="12" y="17" width="55" height="158" rx="7"
+                fill="url(#eraser-face)" stroke="#bd7a83" stroke-width="1.1"/>
+              <rect x="12" y="17" width="55" height="158" rx="7" fill="url(#eraser-grain)"/>
+              <path d="M18 20Q15 21 15 27V159" fill="none" stroke="#ffd0c3" stroke-width="1.7" stroke-linecap="round" opacity=".7"/>
+              <path d="M20 19H59Q64 19 65 24" fill="none" stroke="#ffd3c5" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>
+              <path d="M65 30V161Q65 171 60 172" fill="none" stroke="#ad5d71" stroke-width="1.3" opacity=".45"/>
+              <text transform="translate(30 56) rotate(90)" fill="#573e43"
+                font-family="'Snell Roundhand', 'Apple Chancery', 'URW Chancery L', cursive"
+                font-size="27" textLength="111" lengthAdjust="spacingAndGlyphs">Eraser</text>
+            </g>
+          </svg>
+        </button>
+      </div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/timer.js"></script>
+  </body>
+</html>

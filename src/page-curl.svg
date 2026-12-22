@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
+  <defs>
+    <linearGradient id="paper" x1="25" y1="0" x2="8" y2="15" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/>
+      <stop offset=".7" stop-color="#f8f7f5"/>
+      <stop offset="1" stop-color="#e4e1dc"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="1" y1="15" x2="9" y2="18" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8e8982"/>
+      <stop offset=".2" stop-color="#beb9b1"/>
+      <stop offset=".58" stop-color="#ece9e3"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+  </defs>
+  <path d="M28 0C11 0 1 1 2 7C3 10 7 11 13 12L0 28H2L28 2Z" fill="url(#paper)"/>
+  <path d="M2 7C3 10 7 11 13 12L0 28C1 20 2 12 2 7Z" fill="url(#fold)"/>
+  <path d="M28 .25C11 .25 1.25 1.25 2.25 7C3.25 10 7 11 13 12L0 28" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".4"/>
+</svg>
