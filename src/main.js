@@ -307,13 +307,13 @@ function paintCrayonStroke(stroke) {
   }
 
   walkStroke(stroke, spacing, stamp);
-  const grainSize = Math.max(4, stroke.width * .14) * 2;
+  const grainSize = Math.max(1.6, stroke.width * .045);
   const grainCells = new Set();
   const grainShape = [[-1, 0], [-.5, -.6], [.1, -1], [1, .15], [.4, .6], [-.3, 1]];
   // Remove grain from this stroke only, revealing any artwork beneath it.
   brushContext.save();
   brushContext.globalCompositeOperation = 'destination-out';
-  brushContext.beginPath();
+  const grainPaths = [new Path2D(), new Path2D()];
   walkStroke(stroke, stroke.width / 3, (x, y) => {
     const firstColumn = Math.max(0, Math.floor((x - radius) / grainSize));
     const lastColumn = Math.min(Math.ceil(pageWidth / grainSize) - 1, Math.floor((x + radius) / grainSize));
@@ -325,27 +325,62 @@ function paintCrayonStroke(stroke) {
         if (grainCells.has(key)) continue;
         grainCells.add(key);
         seed = (stroke.seed ^ Math.imul(column, 374761393) ^ Math.imul(row, 668265263)) >>> 0;
+        if (random() > .35) continue;
         const centerX = (column + random()) * grainSize;
         const centerY = (row + random()) * grainSize;
         const angle = random() * Math.PI * 2;
         const cosine = Math.cos(angle);
         const sine = Math.sin(angle);
-        const halfLength = Math.max(1.1, stroke.width * .06) * (.8 + random() * .6);
-        const halfWidth = Math.max(.75, stroke.width * .025) * (.7 + random() * .6);
+        const chip = random() < .035;
+        const halfLength = chip ? 1 + random() * stroke.width * .04 : .25 + random() * grainSize * .45;
+        const halfWidth = chip ? .8 + random() * stroke.width * .015 : .2 + random() * grainSize * .25;
+        const grainPath = grainPaths[chip ? 1 : 0];
         for (const [index, [gx, gy]] of grainShape.entries()) {
           const jitter = .65 + random() * .35;
           const dx = gx * halfLength * jitter;
           const dy = gy * halfWidth * jitter;
           const px = centerX + dx * cosine - dy * sine;
           const py = centerY + dx * sine + dy * cosine;
-          if (index === 0) brushContext.moveTo(px, py);
-          else brushContext.lineTo(px, py);
+          if (index === 0) grainPath.moveTo(px, py);
+          else grainPath.lineTo(px, py);
         }
-        brushContext.closePath();
+        grainPath.closePath();
       }
     }
   });
-  brushContext.fill();
+  for (const [index, path] of grainPaths.entries()) {
+    brushContext.globalAlpha = index === 0 ? .6 : 1;
+    brushContext.fill(path);
+  }
+
+  const samples = [];
+  walkStroke(stroke, Math.min(2, stroke.width / 8), (x, y) => samples.push({ x, y }));
+  const grooves = Math.max(1, Math.round(stroke.width / 6));
+  seed = stroke.seed ^ 0x9e3779b9;
+  brushContext.lineCap = 'round';
+  brushContext.lineJoin = 'round';
+  for (let groove = 0; groove < grooves; groove += 1) {
+    const offset = ((groove + .2 + random() * .6) / grooves - .5) * stroke.width * .88;
+    brushContext.globalAlpha = .15 + random() * .25;
+    brushContext.lineWidth = .25 + random() * stroke.width * .01;
+    brushContext.setLineDash(Array.from(
+      { length: 10 }, (_, index) => .5 + random() * stroke.width * (index % 2 ? .28 : .45),
+    ));
+    brushContext.lineDashOffset = random() * stroke.width;
+    brushContext.beginPath();
+    for (const [index, sample] of samples.entries()) {
+      const previous = samples[Math.max(0, index - 1)];
+      const next = samples[Math.min(samples.length - 1, index + 1)];
+      const dx = next.x - previous.x;
+      const dy = next.y - previous.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const x = sample.x - dy / length * offset;
+      const y = sample.y + dx / length * offset;
+      if (index === 0) brushContext.moveTo(x, y);
+      else brushContext.lineTo(x, y);
+    }
+    brushContext.stroke();
+  }
   brushContext.restore();
   // Composite once so overlapping crayon stamps keep the selected opacity.
   context.drawImage(brushCanvas, 0, 0, pageWidth, pageHeight);

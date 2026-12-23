@@ -328,7 +328,7 @@ test('accumulates fine trackpad scrolls, normalizes wheel units, and leaves pinc
   await expect(slider).toHaveValue('18');
 });
 
-test('draws jagged crayon edges and sparse interior gaps while keeping marker strokes solid', async ({ page }) => {
+test('draws fine crayon grain with sparse wax gaps and rough edges while keeping marker strokes solid', async ({ page }) => {
   await setSize(page, 48);
   await draw(page, [100, 100], [400, 100]);
   await page.getByRole('button', { name: 'Crayon', exact: true }).click();
@@ -341,6 +341,8 @@ test('draws jagged crayon edges and sparse interior gaps while keeping marker st
       let solidCore = true;
       let gaps = 0;
       let solidPixels = 0;
+      let texturedPixels = 0;
+      let totalAlpha = 0;
       let withinWidth = true;
       for (let x = 130; x < 370; x += 1) {
         const column = context.getImageData(x, y - 25, 1, 51).data;
@@ -350,10 +352,12 @@ test('draws jagged crayon edges and sparse interior gaps while keeping marker st
           if (alpha !== 255) solidCore = false;
           if (alpha === 0) gaps += 1;
           if (alpha === 255) solidPixels += 1;
+          if (alpha > 0 && alpha < 245) texturedPixels += 1;
+          totalAlpha += alpha;
         }
         if (column[3] !== 0 || column[50 * 4 + 3] !== 0) withinWidth = false;
       }
-      return { topEdges, solidCore, gaps, solidPixels, withinWidth };
+      return { topEdges, solidCore, gaps, solidPixels, texturedPixels, totalAlpha, withinWidth };
     });
   });
   expect(new Set(edges[0].topEdges).size).toBe(1);
@@ -361,7 +365,10 @@ test('draws jagged crayon edges and sparse interior gaps while keeping marker st
   expect(Math.max(...edges[1].topEdges) - Math.min(...edges[1].topEdges)).toBeGreaterThanOrEqual(2);
   expect(edges[0].solidCore).toBe(true);
   expect(edges[1].gaps).toBeGreaterThan(0);
-  expect(edges[1].solidPixels).toBeGreaterThan(240 * 21 * .85);
+  expect(edges[1].gaps).toBeLessThan(240 * 21 * .03);
+  expect(edges[1].solidPixels).toBeGreaterThan(240 * 21 * .45);
+  expect(edges[1].texturedPixels).toBeGreaterThan(240 * 21 * .12);
+  expect(edges[1].totalAlpha / (240 * 21 * 255)).toBeGreaterThan(.9);
   expect(edges.every(edge => edge.withinWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('crayon-edges.png') });
   await setSize(page, 8);
@@ -369,10 +376,15 @@ test('draws jagged crayon edges and sparse interior gaps while keeping marker st
   const fineStroke = await page.locator('#drawing').evaluate(canvas => {
     const data = canvas.getContext('2d').getImageData(130, 278, 240, 5).data;
     const alphas = Array.from(data).filter((_, index) => index % 4 === 3);
-    return { solid: alphas.filter(alpha => alpha === 255).length, gaps: alphas.filter(alpha => alpha < 220).length };
+    return {
+      solid: alphas.filter(alpha => alpha === 255).length,
+      textured: alphas.filter(alpha => alpha < 245).length,
+      coverage: alphas.reduce((sum, alpha) => sum + alpha, 0) / (alphas.length * 255),
+    };
   });
-  expect(fineStroke.solid).toBeGreaterThan(240 * 5 * .85);
-  expect(fineStroke.gaps).toBeGreaterThan(0);
+  expect(fineStroke.solid).toBeGreaterThan(240 * 5 * .4);
+  expect(fineStroke.textured).toBeGreaterThan(240 * 5 * .1);
+  expect(fineStroke.coverage).toBeGreaterThan(.9);
   expect(await pixel(page, 200, 285)).toEqual([0, 0, 0, 0]);
 });
 
@@ -402,7 +414,8 @@ test('crayon gaps reveal earlier colors on high-density screens without erasing 
     return { red, black, transparent, pixels: data.length / 4 };
   });
   expect(samples.red).toBeGreaterThan(0);
-  expect(samples.black).toBeGreaterThan(samples.pixels * .85);
+  expect(samples.red).toBeLessThan(samples.pixels * .03);
+  expect(samples.black).toBeGreaterThan(samples.pixels * .6);
   expect(samples.transparent).toBe(0);
   await context.close();
 });
