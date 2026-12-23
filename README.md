@@ -35,6 +35,8 @@ Open the Network URL shown by Vite on your phone, ending in `/words.html` to pic
 - Start, pause, resume, and reset the drawing timer.
 - Spin for a Christmas word on a separate, phone-friendly page.
 
+When you switch tools, the marker starts at 90% opacity and the crayon starts at 80%. You can adjust opacity while you draw.
+
 The word picker includes 540 unique terms. Edit `src/christmas-words.js` to update the list. Each device picks its own words; the pages do not share game state.
 
 ## Check changes

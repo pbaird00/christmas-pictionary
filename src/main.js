@@ -674,7 +674,12 @@ document.addEventListener('keydown', (event) => {
 });
 
 function selectTool(tool) {
+  const changed = selectedTool !== tool.dataset.tool;
   selectedTool = tool.dataset.tool;
+  if (changed && (selectedTool === 'marker' || selectedTool === 'crayon')) {
+    opacityInput.value = selectedTool === 'crayon' ? '80' : '90';
+    updateOpacityControl();
+  }
   for (const button of tools) {
     const selected = button === tool;
     button.classList.toggle('is-selected', selected);

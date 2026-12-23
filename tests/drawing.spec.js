@@ -93,7 +93,7 @@ test('changes stroke thickness and erases only the selected area', async ({ page
   expect(await pixel(page, 150, 180)).toEqual([0, 0, 0, 255]);
   await page.getByRole('button', { name: 'Marker', exact: true }).click();
   await draw(page, [200, 170], [200, 190]);
-  expect(await pixel(page, 200, 180)).toEqual([0, 0, 0, 255]);
+  expect(await pixel(page, 200, 180)).toEqual([0, 0, 0, 230]);
 });
 
 test('preserves drawing and erasing when the page resizes', async ({ page }) => {
@@ -332,6 +332,7 @@ test('draws fine crayon grain with sparse wax gaps and rough edges while keeping
   await setSize(page, 48);
   await draw(page, [100, 100], [400, 100]);
   await page.getByRole('button', { name: 'Crayon', exact: true }).click();
+  await setOpacity(page, 100);
   await expect(page.getByRole('button', { name: 'Marker', exact: true })).toHaveAttribute('aria-pressed', 'false');
   await draw(page, [100, 200], [400, 200]);
   const edges = await page.locator('#drawing').evaluate(canvas => {
@@ -397,6 +398,7 @@ test('crayon gaps reveal earlier colors on high-density screens without erasing 
   await page.getByRole('button', { name: 'Red', exact: true }).click();
   await draw(page, [100, 140], [500, 140]);
   await page.getByRole('button', { name: 'Crayon', exact: true }).click();
+  await setOpacity(page, 100);
   await setSize(page, 32);
   await page.getByRole('button', { name: 'Black', exact: true }).click();
   await draw(page, [100, 140], [500, 140]);
@@ -520,7 +522,7 @@ test('clears redo only when a new stroke begins after undo', async ({ page }) =>
   await draw(page, [100, 180], [300, 180]);
   await expect(redo).toBeDisabled();
   expect(await pixel(page, 200, 100)).toEqual([0, 0, 0, 0]);
-  expect(await pixel(page, 200, 180)).toEqual([0, 0, 0, 255]);
+  expect(await pixel(page, 200, 180)).toEqual([0, 0, 0, 230]);
   await undo.click();
   expect(await pixel(page, 200, 180)).toEqual([0, 0, 0, 0]);
   await expect(undo).toBeDisabled();
@@ -674,7 +676,7 @@ test('preserves stroke colors through white paint, erasing, history, and resize'
   expect(await pixel(page, x, greenY)).toEqual([0, 0, 0, 0]);
   await page.getByRole('button', { name: 'Marker', exact: true }).click();
   await draw(page, [80, 250], [250, 250]);
-  expect(await pixel(page, 150, 250)).toEqual([169, 216, 237, 255]);
+  expect(await pixel(page, 150, 250)).toEqual([169, 216, 237, 230]);
 });
 
 test('defaults to 90% opacity and matches marker alpha to the checkerboard preview', async ({ page }) => {
@@ -693,6 +695,43 @@ test('defaults to 90% opacity and matches marker alpha to the checkerboard previ
     expect(await pixel(page, 200, y)).toEqual([0, 0, 0, alpha]);
     expect(await pixel(page, 200, 100)).toEqual([0, 0, 0, 230]);
   }
+});
+
+test('resets crayon and marker opacity on tool switches without changing existing strokes', async ({ page }) => {
+  const marker = page.getByRole('button', { name: 'Marker', exact: true });
+  const crayon = page.getByRole('button', { name: 'Crayon', exact: true });
+  const input = page.locator('#marker-opacity');
+  await setOpacity(page, 50);
+  await draw(page, [100, 100], [300, 100]);
+  await crayon.click();
+  await expect(input).toHaveValue('80');
+  await expect(input).toHaveAttribute('aria-valuetext', '80% opaque');
+  await expect(page.locator('#opacity-value')).toHaveText('80%');
+  await expect(page.locator('.opacity-preview')).toHaveCSS('opacity', '0.8');
+  await draw(page, [100, 180], [300, 180]);
+  const alpha = await page.locator('#drawing').evaluate(canvas => {
+    const data = canvas.getContext('2d').getImageData(130, 176, 140, 8).data;
+    return Math.max(...Array.from(data).filter((_, index) => index % 4 === 3));
+  });
+  expect(alpha).toBe(204);
+  await setOpacity(page, 35);
+  await crayon.click();
+  await expect(input).toHaveValue('35');
+  await marker.click();
+  await expect(input).toHaveValue('90');
+  await expect(page.locator('.opacity-preview')).toHaveCSS('opacity', '0.9');
+  await expect(page.locator('#opacity-value')).toHaveText('90%');
+  await draw(page, [100, 260], [300, 260]);
+  expect(await pixel(page, 200, 260)).toEqual([0, 0, 0, 230]);
+  expect(await pixel(page, 200, 100)).toEqual([0, 0, 0, 128]);
+  await setOpacity(page, 60);
+  await page.getByRole('button', { name: 'Eraser', exact: true }).click();
+  await expect(input).toHaveValue('60');
+  await crayon.click();
+  await expect(input).toHaveValue('80');
+  await page.getByRole('button', { name: 'Eraser', exact: true }).click();
+  await marker.click();
+  await expect(input).toHaveValue('90');
 });
 
 test('keeps each stroke opacity through history and resize while erasing fully', async ({ page }) => {
